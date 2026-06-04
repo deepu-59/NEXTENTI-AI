@@ -1,0 +1,109 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Global Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+    
+    function existing() {
+      return resource.data;
+    }
+
+    // Schema Validation Helpers
+    function isValidUserCreate(data, userId) {
+      return data.keys().hasAll(['userId', 'fullName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().size() <= 22 // Allows all of our custom defined keys if written on creation, up to 22 entries maximum
+        && data.userId == userId
+        && (request.auth.token.email == data.email || (request.auth.token.email == null && data.email == userId + "@nextenti.phone"))
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && (!('phoneNumber' in data) || (data.phoneNumber is string && data.phoneNumber.size() <= 30))
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 2048))
+        && (!('age' in data) || (data.age is int && data.age >= 10 && data.age <= 120))
+        && (!('stream' in data) || (data.stream is string && data.stream.size() <= 50))
+        && (!('interests' in data) || (data.interests is string && data.interests.size() <= 1000))
+        && (!('favoriteSubjects' in data) || (data.favoriteSubjects is string && data.favoriteSubjects.size() <= 1000))
+        && (!('careerGoals' in data) || (data.careerGoals is string && data.careerGoals.size() <= 1000))
+        && (!('skills' in data) || (data.skills is string && data.skills.size() <= 1000))
+        && (!('strengths' in data) || (data.strengths is string && data.strengths.size() <= 1000))
+        && (!('weaknesses' in data) || (data.weaknesses is string && data.weaknesses.size() <= 1000))
+        && (!('completedOnboarding' in data) || (data.completedOnboarding is bool))
+        && (!('assessmentCompleted' in data) || (data.assessmentCompleted is bool))
+        && (!('assessmentAnswers' in data) || (data.assessmentAnswers is map))
+        && (!('compatibilityScores' in data) || (data.compatibilityScores is map))
+        && (!('recommendedPath' in data) || (data.recommendedPath is string && data.recommendedPath.size() <= 50))
+        && (!('roadmapProgress' in data) || (data.roadmapProgress is map))
+        && (!('savedBranches' in data) || (data.savedBranches is list && data.savedBranches.size() <= 100))
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function isValidUserUpdate(data, oldData, userId) {
+      return data.userId == oldData.userId
+        && data.email == oldData.email
+        && data.createdAt == oldData.createdAt
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100
+        && (!('phoneNumber' in data) || (data.phoneNumber is string && data.phoneNumber.size() <= 30))
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 2048))
+        && (!('age' in data) || (data.age is int && data.age >= 10 && data.age <= 120))
+        && (!('stream' in data) || (data.stream is string && data.stream.size() <= 50))
+        && (!('interests' in data) || (data.interests is string && data.interests.size() <= 1000))
+        && (!('favoriteSubjects' in data) || (data.favoriteSubjects is string && data.favoriteSubjects.size() <= 1000))
+        && (!('careerGoals' in data) || (data.careerGoals is string && data.careerGoals.size() <= 1000))
+        && (!('skills' in data) || (data.skills is string && data.skills.size() <= 1000))
+        && (!('strengths' in data) || (data.strengths is string && data.strengths.size() <= 1000))
+        && (!('weaknesses' in data) || (data.weaknesses is string && data.weaknesses.size() <= 1000))
+        && (!('completedOnboarding' in data) || (data.completedOnboarding is bool))
+        && (!('assessmentCompleted' in data) || (data.assessmentCompleted is bool))
+        && (!('assessmentAnswers' in data) || (data.assessmentAnswers is map))
+        && (!('compatibilityScores' in data) || (data.compatibilityScores is map))
+        && (!('recommendedPath' in data) || (data.recommendedPath is string && data.recommendedPath.size() <= 50))
+        && (!('roadmapProgress' in data) || (data.roadmapProgress is map))
+        && (!('savedBranches' in data) || (data.savedBranches is list && data.savedBranches.size() <= 100))
+        && data.updatedAt == request.time;
+    }
+
+    // 2. Users Collection Matches
+    match /users/{userId} {
+      allow read: if isSignedIn() && isOwner(userId);
+      
+      allow create: if isSignedIn() 
+        && isOwner(userId) 
+        && isValidId(userId) 
+        && isValidUserCreate(incoming(), userId);
+        
+      allow update: if isSignedIn() 
+        && isOwner(userId) 
+        && isValidId(userId) 
+        && isValidUserUpdate(incoming(), existing(), userId) 
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'phoneNumber', 'photoURL', 'updatedAt',
+          'age', 'stream', 'interests', 'favoriteSubjects', 'careerGoals',
+          'skills', 'strengths', 'weaknesses', 'completedOnboarding',
+          'assessmentCompleted', 'assessmentAnswers', 'compatibilityScores',
+          'recommendedPath', 'roadmapProgress', 'savedBranches'
+        ]);
+        
+      allow delete: if false; // Profile deletion handled via admin or automated deletion system only
+    }
+  }
+}

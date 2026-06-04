@@ -1,0 +1,108 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile containing registration, personal details, diagnostic status, and milestones progress.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The unique Firebase Auth UID of the user."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "User's full name."
+        },
+        "email": {
+          "type": "string",
+          "description": "User's email address."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "User's phone number, optional for registration."
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "URL to the user's profile photo."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The date and time the user registered."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The date and time the user profile was last updated."
+        },
+        "age": {
+          "type": "integer",
+          "description": "The user's age."
+        },
+        "stream": {
+          "type": "string",
+          "description": "The high school academic stream of the user (e.g. MPC, BiPC)."
+        },
+        "interests": {
+          "type": "string",
+          "description": "The user's personal interests."
+        },
+        "favoriteSubjects": {
+          "type": "string",
+          "description": "The user's favorite subjects."
+        },
+        "careerGoals": {
+          "type": "string",
+          "description": "Specific career ambitions defined during onboarding."
+        },
+        "skills": {
+          "type": "string",
+          "description": "Listed skills or background areas."
+        },
+        "strengths": {
+          "type": "string",
+          "description": "Student strengths catalogued during onboarding."
+        },
+        "weaknesses": {
+          "type": "string",
+          "description": "Student improvement focus areas tracked."
+        },
+        "completedOnboarding": {
+          "type": "boolean",
+          "description": "Flag indicating completion of initial onboarding portal steps."
+        },
+        "assessmentCompleted": {
+          "type": "boolean",
+          "description": "Whether the diagnostic suitability assessment test is completed."
+        },
+        "assessmentAnswers": {
+          "type": "object",
+          "description": "A map of question IDs to their selected answers text."
+        },
+        "compatibilityScores": {
+          "type": "object",
+          "description": "Dictionary scoring engineering branches suitability level percentages."
+        },
+        "recommendedPath": {
+          "type": "string",
+          "description": "The primary recommended engineering stream (e.g., CSE, AIDS, ECE)."
+        },
+        "roadmapProgress": {
+          "type": "object",
+          "description": "Progress mapping tracing checkbox milestones completions."
+        },
+        "savedBranches": {
+          "type": "array",
+          "description": "List of user bookmarked branch keys."
+        }
+      },
+      "required": ["userId", "fullName", "email", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "Collection of user profile documents indexed by their Auth UID."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "NEXTENTI AI",
+  "description": "Secure and modern authentication system for the NEXTENTI AI career guidance platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
